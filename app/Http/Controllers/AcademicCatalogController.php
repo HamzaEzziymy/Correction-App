@@ -6,6 +6,7 @@ use App\Models\Filiere;
 use App\Models\Module;
 use App\Models\ModuleElement;
 use App\Models\Niveau;
+use App\Models\Semestre;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,59 +19,130 @@ class AcademicCatalogController extends Controller
     public function index(Request $request): Response
     {
         $filieres = Filiere::query()
-            ->with(['niveaux.modules.elements'])
-            ->orderBy('name')
+            ->with([
+                'niveaux' => function ($query) {
+                    $query->orderBy('semestre')->orderBy('nom_niveau')
+                        ->with([
+                            'semestres' => function ($sq) {
+                                $sq->orderBy('code_semestre')
+                                    ->with([
+                                        'modules' => function ($mq) {
+                                            $mq->orderBy('code_module')
+                                                ->with([
+                                                    'elements' => function ($eq) {
+                                                        $eq->orderBy('nom_element');
+                                                    }
+                                                ]);
+                                        }
+                                    ]);
+                            }
+                        ]);
+                }
+            ])
+            ->orderBy('nom_filiere')
             ->get();
-        $section = $request->query('section');
 
-        if (! in_array($section, ['filieres', 'modules'], true)) {
-            $section = 'filieres';
-        }
+        $activeView = $request->query('view', 'cascade'); // 'cascade' | 'modules_table'
+
+        $allNiveauxCount = $filieres->sum(fn ($f) => $f->niveaux->count());
+        $allSemestresCount = $filieres->sum(fn ($f) => $f->niveaux->sum(fn ($n) => $n->semestres->count()));
+        $allModulesCount = $filieres->sum(fn ($f) => $f->niveaux->sum(fn ($n) => $n->semestres->sum(fn ($s) => $s->modules->count())));
+        $allElementsCount = $filieres->sum(fn ($f) => $f->niveaux->sum(fn ($n) => $n->semestres->sum(fn ($s) => $s->modules->sum(fn ($m) => $m->elements->count()))));
 
         return Inertia::render('AcademicCatalog/Index', [
             'filieres' => $filieres,
             'success' => session('success'),
-            'section' => $section,
+            'view' => $activeView,
             'stats' => [
                 'filieres' => $filieres->count(),
-                'niveaux' => $filieres->sum(fn (Filiere $filiere) => $filiere->niveaux->count()),
-                'modules' => $filieres->sum(fn (Filiere $filiere) => $filiere->niveaux->sum(fn (Niveau $niveau) => $niveau->modules->count())),
-                'elements' => $filieres->sum(fn (Filiere $filiere) => $filiere->niveaux->sum(fn (Niveau $niveau) => $niveau->modules->sum(fn (Module $module) => $module->elements->count()))),
+                'niveaux' => $allNiveauxCount,
+                'semestres' => $allSemestresCount,
+                'modules' => $allModulesCount,
+                'elements' => $allElementsCount,
             ],
+        ]);
+    }
+
+    // ── Structure Académique page (Filières → Niveaux → Semestres) ─────────
+    public function structure(): Response
+    {
+        $filieres = Filiere::query()
+            ->with([
+                'niveaux' => function ($q) {
+                    $q->orderBy('semestre')->orderBy('nom_niveau')
+                        ->with([
+                            'semestres' => fn ($sq) => $sq->withCount('modules')->orderBy('code_semestre'),
+                        ]);
+                },
+            ])
+            ->orderBy('nom_filiere')
+            ->get();
+
+        return Inertia::render('StructureAcademique/Index', [
+            'filieres' => $filieres,
+            'success'  => session('success'),
+        ]);
+    }
+
+    // ── Modules & Éléments page ─────────────────────────────────────────────
+    public function modulesElements(Request $request): Response
+    {
+        $modules = Module::query()
+            ->with([
+                'elements' => fn ($q) => $q->orderBy('nom_element'),
+                'semestre.niveau.filiere',
+            ])
+            ->orderBy('code_module')
+            ->get();
+
+        $semestres = Semestre::query()
+            ->with('niveau.filiere')
+            ->orderBy('code_semestre')
+            ->get();
+
+        return Inertia::render('ModulesElements/Index', [
+            'modules'         => $modules,
+            'semestres'       => $semestres,
+            'initialSemestre' => $request->query('semestre'),
+            'success'         => session('success'),
         ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
         $type = $request->validate([
-            'type' => ['required', Rule::in(['filiere', 'niveau', 'module', 'element'])],
+            'type' => ['required', Rule::in(['filiere', 'niveau', 'semestre', 'module', 'element'])],
         ])['type'];
 
         $modelClass = $this->modelClass($type);
-        $modelClass::query()->create($this->validatedData($request, $type));
+        $data = $this->validatedData($request, $type);
 
-        return back()->with('success', 'Élément ajouté au catalogue.');
+        $modelClass::query()->create($data);
+
+        return back()->with('success', ucfirst($type) . ' ajouté(e) avec succès.');
     }
 
     public function update(Request $request, string $type, int $id): RedirectResponse
     {
-        abort_unless(in_array($type, ['filiere', 'niveau', 'module', 'element'], true), 404);
+        abort_unless(in_array($type, ['filiere', 'niveau', 'semestre', 'module', 'element'], true), 404);
 
         $modelClass = $this->modelClass($type);
         $model = $modelClass::query()->findOrFail($id);
-        $model->update($this->validatedData($request, $type, $model));
+        $data = $this->validatedData($request, $type, $model);
 
-        return back()->with('success', 'Modifications enregistrées.');
+        $model->update($data);
+
+        return back()->with('success', 'Modifications enregistrées avec succès.');
     }
 
     public function destroy(string $type, int $id): RedirectResponse
     {
-        abort_unless(in_array($type, ['filiere', 'niveau', 'module', 'element'], true), 404);
+        abort_unless(in_array($type, ['filiere', 'niveau', 'semestre', 'module', 'element'], true), 404);
 
         $modelClass = $this->modelClass($type);
         $modelClass::query()->findOrFail($id)->delete();
 
-        return back()->with('success', 'Élément supprimé du catalogue.');
+        return back()->with('success', 'Élément supprimé avec succès.');
     }
 
     private function modelClass(string $type): string
@@ -78,6 +150,7 @@ class AcademicCatalogController extends Controller
         return match ($type) {
             'filiere' => Filiere::class,
             'niveau' => Niveau::class,
+            'semestre' => Semestre::class,
             'module' => Module::class,
             'element' => ModuleElement::class,
         };
@@ -85,48 +158,79 @@ class AcademicCatalogController extends Controller
 
     private function validatedData(Request $request, string $type, ?Model $model = null): array
     {
-        $parentColumn = match ($type) {
-            'niveau' => 'filiere_id',
-            'module' => 'niveau_id',
-            'element' => 'module_id',
-            default => null,
+        return match ($type) {
+            'filiere' => $this->validateFiliere($request, $model),
+            'niveau' => $this->validateNiveau($request, $model),
+            'semestre' => $this->validateSemestre($request, $model),
+            'module' => $this->validateModule($request, $model),
+            'element' => $this->validateElement($request, $model),
         };
+    }
 
-        $rules = [
-            'name' => ['required', 'string', 'max:255'],
-            'code' => ['required', 'string', 'max:50'],
-        ];
-
-        if ($type === 'filiere') {
-            $rules['language'] = ['required', Rule::in(['Français', 'Arabe', 'Bilingue'])];
-            $rules['discipline'] = ['nullable', 'string', 'max:255'];
-            $rules['diploma'] = ['nullable', 'string', 'max:255'];
-            $rules['academic_level'] = ['nullable', 'string', 'max:100'];
-            $rules['duration_months'] = ['nullable', 'integer', 'min:1'];
-            $rules['objectives'] = ['nullable', 'string', 'max:5000'];
-            $codeRule = Rule::unique('filieres', 'code');
-        } else {
-            $rules[$parentColumn] = ['required', 'integer', Rule::exists(
-                match ($parentColumn) {
-                    'filiere_id' => 'filieres',
-                    'niveau_id' => 'niveaux',
-                    'module_id' => 'modules',
-                },
-                'id',
-            )];
-            $codeRule = Rule::unique(match ($type) {
-                'niveau' => 'niveaux',
-                'module' => 'modules',
-                'element' => 'module_elements',
-            }, 'code')->where($parentColumn, $request->input($parentColumn));
-        }
-
+    private function validateFiliere(Request $request, ?Model $model = null): array
+    {
+        $codeRule = Rule::unique('Filieres', 'code_filiere');
         if ($model) {
-            $codeRule->ignore($model->getKey());
+            $codeRule->ignore($model->getKey(), 'id_filiere');
         }
 
-        $rules['code'][] = $codeRule;
+        return $request->validate([
+            'nom_filiere'  => ['required', 'string', 'max:100'],
+            'code_filiere' => ['nullable', 'integer', $codeRule],
+        ]);
+    }
 
-        return $request->validate($rules);
+    private function validateNiveau(Request $request, ?Model $model = null): array
+    {
+        return $request->validate([
+            'id_filiere' => ['nullable', 'integer', Rule::exists('Filieres', 'id_filiere')],
+            'nom_niveau' => ['required', 'string', 'max:100'],
+            'code_niveau' => ['required', 'string', 'max:20'],
+            'semestre' => ['required', 'integer', 'min:1'],
+            'credits_requis' => ['required', 'integer', 'min:0'],
+        ]);
+    }
+
+    private function validateSemestre(Request $request, ?Model $model = null): array
+    {
+        return $request->validate([
+            'id_niveau' => ['nullable', 'integer', Rule::exists('Niveaux', 'id_niveau')],
+            'nom_semestre' => ['required', 'string', 'max:100'],
+            'code_semestre' => ['required', 'string', 'max:20'],
+            'credits_requis' => ['nullable', 'integer', 'min:0'],
+        ]);
+    }
+
+    private function validateModule(Request $request, ?Model $model = null): array
+    {
+        $codeRule = Rule::unique('Modules', 'code_module');
+        if ($model) {
+            $codeRule->ignore($model->getKey(), 'id_module');
+        }
+
+        return $request->validate([
+            'id_semestre' => ['nullable', 'integer', Rule::exists('Semestres', 'id_semestre')],
+            'nom_module' => ['required', 'string', 'max:100'],
+            'code_module' => ['required', 'string', 'max:20', $codeRule],
+            'abreviation_module' => ['required', 'string', 'max:100'],
+            'nature' => ['required', 'string', 'max:100'],
+            'quadrimestre' => ['required', 'integer', Rule::in([1, 2])],
+            'seuil_validation' => ['nullable', 'numeric', 'between:0,20'],
+            'coefficient_module' => ['required', 'numeric', 'min:0'],
+            'credits_requis' => ['nullable', 'integer', 'min:0'],
+            'description' => ['nullable', 'string', 'max:5000'],
+        ]);
+    }
+
+    private function validateElement(Request $request, ?Model $model = null): array
+    {
+        return $request->validate([
+            'id_module' => ['required', 'integer', Rule::exists('Modules', 'id_module')],
+            'nom_element' => ['required', 'string', 'max:100'],
+            'type_element' => ['nullable', 'string', Rule::in(['COURS', 'TD', 'TP', 'STAGE'])],
+            'coefficient_element' => ['required', 'numeric', 'min:0'],
+            'seuil_validation' => ['nullable', 'numeric', 'between:0,20'],
+            'est_obligatoire' => ['boolean'],
+        ]);
     }
 }

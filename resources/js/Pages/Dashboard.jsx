@@ -3,6 +3,7 @@ import { Head, Link, usePage } from '@inertiajs/react';
 import {
     FaArrowRight,
     FaBookOpen,
+    FaCalendarAlt,
     FaGraduationCap,
     FaLayerGroup,
     FaPuzzlePiece,
@@ -42,14 +43,21 @@ export default function Dashboard({ stats }) {
             value: stats.filieres,
             icon: FaGraduationCap,
             iconClassName:
-                'bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300',
+                'bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300',
         },
         {
             title: 'Niveaux',
             value: stats.niveaux,
             icon: FaLayerGroup,
             iconClassName:
-                'bg-violet-50 text-violet-700 dark:bg-violet-950/50 dark:text-violet-300',
+                'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300',
+        },
+        {
+            title: 'Semestres',
+            value: stats.semestres ?? 0,
+            icon: FaCalendarAlt,
+            iconClassName:
+                'bg-sky-50 text-sky-700 dark:bg-sky-950/50 dark:text-sky-300',
         },
         {
             title: 'Modules',
@@ -63,7 +71,7 @@ export default function Dashboard({ stats }) {
             value: stats.elements,
             icon: FaPuzzlePiece,
             iconClassName:
-                'bg-teal-50 text-teal-700 dark:bg-teal-950/50 dark:text-teal-300',
+                'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300',
         },
     ];
 
@@ -90,18 +98,27 @@ export default function Dashboard({ stats }) {
                             Voici un aperçu de votre structure académique.
                         </p>
                     </div>
-                    <Link
-                        href={route('academic-catalog.index')}
-                        className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-800 focus:outline-none focus:ring-2 focus:ring-teal-600 focus:ring-offset-2 dark:bg-teal-600 dark:hover:bg-teal-500 dark:focus:ring-offset-slate-950"
-                    >
-                        Gérer le catalogue
-                        <FaArrowRight aria-hidden="true" className="h-3 w-3" />
-                    </Link>
+                    <div className="flex flex-wrap items-center gap-2.5">
+                        <Link
+                            href={route('structure.index')}
+                            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-teal-600 focus:ring-offset-2 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800 dark:focus:ring-offset-slate-950"
+                        >
+                            <FaGraduationCap aria-hidden="true" className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+                            Structure académique
+                        </Link>
+                        <Link
+                            href={route('modules-elements.index')}
+                            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-800 focus:outline-none focus:ring-2 focus:ring-teal-600 focus:ring-offset-2 dark:bg-teal-600 dark:hover:bg-teal-500 dark:focus:ring-offset-slate-950"
+                        >
+                            Modules &amp; Éléments
+                            <FaArrowRight aria-hidden="true" className="h-3 w-3" />
+                        </Link>
+                    </div>
                 </section>
 
                 <section
                     aria-label="Statistiques du catalogue académique"
-                    className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
+                    className="grid gap-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-5"
                 >
                     {statCards.map((card) => (
                         <StatCard key={card.title} {...card} />
@@ -121,7 +138,7 @@ export default function Dashboard({ stats }) {
                                 </p>
                             </div>
                             <Link
-                                href={route('academic-catalog.index')}
+                                href={route('structure.index')}
                                 className="inline-flex items-center gap-2 text-sm font-semibold text-teal-700 transition hover:text-teal-900 focus:outline-none focus:ring-2 focus:ring-teal-600 dark:text-teal-300 dark:hover:text-teal-200"
                             >
                                 Parcourir
@@ -165,10 +182,33 @@ export default function Dashboard({ stats }) {
                         </p>
                         <div className="mt-4 space-y-2">
                             <Link
-                                href={route('academic-catalog.index')}
+                                href={route('structure.index')}
                                 className="group flex items-center gap-3 rounded-xl p-3 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-teal-600 dark:hover:bg-slate-800"
                             >
-                                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-teal-50 text-teal-800 dark:bg-teal-950/60 dark:text-teal-300">
+                                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300">
+                                    <FaGraduationCap
+                                        aria-hidden="true"
+                                        className="h-4 w-4"
+                                    />
+                                </span>
+                                <span className="min-w-0 flex-1">
+                                    <span className="block text-sm font-medium text-slate-800 dark:text-slate-200">
+                                        Structure académique
+                                    </span>
+                                    <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">
+                                        Filières, niveaux &amp; semestres
+                                    </span>
+                                </span>
+                                <FaArrowRight
+                                    aria-hidden="true"
+                                    className="h-3 w-3 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-teal-700 dark:group-hover:text-teal-300"
+                                />
+                            </Link>
+                            <Link
+                                href={route('modules-elements.index')}
+                                className="group flex items-center gap-3 rounded-xl p-3 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-teal-600 dark:hover:bg-slate-800"
+                            >
+                                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
                                     <FaBookOpen
                                         aria-hidden="true"
                                         className="h-4 w-4"
@@ -176,10 +216,10 @@ export default function Dashboard({ stats }) {
                                 </span>
                                 <span className="min-w-0 flex-1">
                                     <span className="block text-sm font-medium text-slate-800 dark:text-slate-200">
-                                        Catalogue académique
+                                        Modules &amp; Éléments
                                     </span>
                                     <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">
-                                        Gérer la structure
+                                        Unités d'enseignement &amp; composantes
                                     </span>
                                 </span>
                                 <FaArrowRight

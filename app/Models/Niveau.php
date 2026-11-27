@@ -22,6 +22,36 @@ class Niveau extends Model
         'credits_requis',
     ];
 
+    protected $casts = [
+        'id_filiere'    => 'integer',
+        'semestre'      => 'integer',
+        'credits_requis'=> 'integer',
+    ];
+
+    protected $appends = ['id', 'name', 'code', 'filiere_id'];
+
+    public function getIdAttribute(): ?int
+    {
+        return $this->attributes['id_niveau'] ?? null;
+    }
+
+    public function getNameAttribute(): ?string
+    {
+        return $this->attributes['nom_niveau'] ?? null;
+    }
+
+    public function getCodeAttribute(): ?string
+    {
+        return $this->attributes['code_niveau'] ?? null;
+    }
+
+    public function getFiliereIdAttribute(): ?int
+    {
+        return $this->attributes['id_filiere'] ?? null;
+    }
+
+    // ─── Relationships ───────────────────────────────────────────────────────────
+
     public function filiere(): BelongsTo
     {
         return $this->belongsTo(Filiere::class, 'id_filiere', 'id_filiere');
@@ -30,10 +60,5 @@ class Niveau extends Model
     public function semestres(): HasMany
     {
         return $this->hasMany(Semestre::class, 'id_niveau', 'id_niveau');
-    }
-
-    public function modules(): HasMany
-    {
-        return $this->hasMany(Module::class, 'id_niveau', 'id_niveau');
     }
 }

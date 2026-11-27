@@ -6,6 +6,7 @@ use App\Models\Filiere;
 use App\Models\Module;
 use App\Models\ModuleElement;
 use App\Models\Niveau;
+use App\Models\Semestre;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -24,6 +25,7 @@ Route::get('/dashboard', function () {
         'stats' => [
             'filieres' => Filiere::query()->count(),
             'niveaux' => Niveau::query()->count(),
+            'semestres' => Semestre::query()->count(),
             'modules' => Module::query()->count(),
             'elements' => ModuleElement::query()->count(),
         ],
@@ -31,14 +33,23 @@ Route::get('/dashboard', function () {
 })->middleware(['auth', 'verified'])->name('dashboard');
 
 Route::middleware('auth')->group(function () {
-    Route::get('/academic-catalog', [AcademicCatalogController::class, 'index'])
-        ->name('academic-catalog.index');
+    // Redirect legacy /academic-catalog URL to Structure Académique
+    Route::redirect('/academic-catalog', '/structure')->name('academic-catalog.index');
+
     Route::post('/academic-catalog', [AcademicCatalogController::class, 'store'])
         ->name('academic-catalog.store');
     Route::put('/academic-catalog/{type}/{id}', [AcademicCatalogController::class, 'update'])
         ->name('academic-catalog.update');
     Route::delete('/academic-catalog/{type}/{id}', [AcademicCatalogController::class, 'destroy'])
         ->name('academic-catalog.destroy');
+
+    // ── Structure Académique (Filières → Niveaux → Semestres) ───────────────
+    Route::get('/structure', [AcademicCatalogController::class, 'structure'])
+        ->name('structure.index');
+
+    // ── Modules & Éléments ──────────────────────────────────────────────────
+    Route::get('/modules-elements', [AcademicCatalogController::class, 'modulesElements'])
+        ->name('modules-elements.index');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');

@@ -14,10 +14,32 @@ class Filiere extends Model
     protected $primaryKey = 'id_filiere';
 
     protected $fillable = [
-        'id_annee',
         'nom_filiere',
         'code_filiere',
     ];
+
+    protected $casts = [
+        'code_filiere' => 'integer',
+    ];
+
+    protected $appends = ['id', 'name', 'code'];
+
+    public function getIdAttribute(): ?int
+    {
+        return $this->attributes['id_filiere'] ?? null;
+    }
+
+    public function getNameAttribute(): ?string
+    {
+        return $this->attributes['nom_filiere'] ?? null;
+    }
+
+    public function getCodeAttribute(): ?string
+    {
+        return isset($this->attributes['code_filiere'])
+            ? (string) $this->attributes['code_filiere']
+            : null;
+    }
 
     public function niveaux(): HasMany
     {
