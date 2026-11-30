@@ -36,6 +36,8 @@ Route::middleware('auth')->group(function () {
     // Redirect legacy /academic-catalog URL to Structure Académique
     Route::redirect('/academic-catalog', '/structure')->name('academic-catalog.index');
 
+    Route::post('/academic-catalog/import-modules', [AcademicCatalogController::class, 'importModules'])
+        ->name('academic-catalog.import-modules');
     Route::post('/academic-catalog', [AcademicCatalogController::class, 'store'])
         ->name('academic-catalog.store');
     Route::put('/academic-catalog/{type}/{id}', [AcademicCatalogController::class, 'update'])

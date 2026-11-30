@@ -1,5 +1,6 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import CatalogItemModal from '@/Components/CatalogItemModal';
+import ExcelImportModal from '@/Components/ExcelImportModal';
 import { Head, router } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 import {
@@ -9,6 +10,7 @@ import {
     FaChevronRight,
     FaEdit,
     FaExclamationCircle,
+    FaFileExcel,
     FaFilter,
     FaPlus,
     FaPuzzlePiece,
@@ -101,6 +103,7 @@ function ElementRow({ element, onEdit, onDelete }) {
 export default function ModulesElementsIndex({
     modules = [],
     semestres = [],
+    filieres = [],
     initialSemestre = '',
     success,
 }) {
@@ -116,6 +119,7 @@ export default function ModulesElementsIndex({
         parentId: null,
     });
     const [delModal, setDelModal] = useState({ open: false, type: null, id: null, name: '' });
+    const [showExcelImport, setShowExcelImport] = useState(false);
 
     const searchQ = search.toLowerCase().trim();
 
@@ -196,14 +200,24 @@ export default function ModulesElementsIndex({
                             Hiérarchie Modules → Éléments constitutifs
                         </p>
                     </div>
-                    <button
-                        type="button"
-                        onClick={() => openCreate('module', semestreFilter || null)}
-                        className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-teal-800 focus:outline-none focus:ring-2 focus:ring-teal-600 focus:ring-offset-2 dark:bg-teal-600 dark:hover:bg-teal-500"
-                    >
-                        <FaPlus className="h-3.5 w-3.5" />
-                        <span>Nouveau module</span>
-                    </button>
+                    <div className="flex items-center gap-2">
+                        <button
+                            type="button"
+                            onClick={() => setShowExcelImport(true)}
+                            className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-white px-4 py-2 text-sm font-semibold text-emerald-700 shadow-xs transition hover:bg-emerald-50 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:ring-offset-2 dark:border-emerald-800 dark:bg-slate-800 dark:text-emerald-300 dark:hover:bg-emerald-950/40"
+                        >
+                            <FaFileExcel className="h-3.5 w-3.5" />
+                            <span>Importer Excel</span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => openCreate('module', semestreFilter || null)}
+                            className="inline-flex items-center gap-2 rounded-xl bg-teal-700 px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-teal-800 focus:outline-none focus:ring-2 focus:ring-teal-600 focus:ring-offset-2 dark:bg-teal-600 dark:hover:bg-teal-500"
+                        >
+                            <FaPlus className="h-3.5 w-3.5" />
+                            <span>Nouveau module</span>
+                        </button>
+                    </div>
                 </div>
             }
         >
@@ -570,6 +584,17 @@ export default function ModulesElementsIndex({
                         </div>
                     </div>
                 </div>
+            )}
+
+            {showExcelImport && (
+                <ExcelImportModal
+                    filieres={filieres}
+                    onClose={() => setShowExcelImport(false)}
+                    onImported={() => {
+                        setShowExcelImport(false);
+                        router.reload({ only: ['modules', 'success'] });
+                    }}
+                />
             )}
         </AuthenticatedLayout>
     );
