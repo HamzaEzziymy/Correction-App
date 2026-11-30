@@ -76,7 +76,7 @@ class AcademicCatalogController extends Controller
                         ]);
                 },
             ])
-            ->orderBy('nom_filiere')
+            ->orderBy('code_filiere')
             ->get();
 
         return Inertia::render('StructureAcademique/Index', [

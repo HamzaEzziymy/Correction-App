@@ -1,6 +1,7 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import CatalogItemModal from '@/Components/CatalogItemModal';
 import ExcelImportModal from '@/Components/ExcelImportModal';
+import ExcelExportModal from '@/Components/ExcelExportModal';
 import { Head, router } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
 import {
@@ -8,6 +9,7 @@ import {
     FaCheckCircle,
     FaChevronDown,
     FaChevronRight,
+    FaDownload,
     FaEdit,
     FaExclamationCircle,
     FaFileExcel,
@@ -120,6 +122,7 @@ export default function ModulesElementsIndex({
     });
     const [delModal, setDelModal] = useState({ open: false, type: null, id: null, name: '' });
     const [showExcelImport, setShowExcelImport] = useState(false);
+    const [showExcelExport, setShowExcelExport] = useState(false);
 
     const searchQ = search.toLowerCase().trim();
 
@@ -200,14 +203,22 @@ export default function ModulesElementsIndex({
                             Hiérarchie Modules → Éléments constitutifs
                         </p>
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <button
+                            type="button"
+                            onClick={() => setShowExcelExport(true)}
+                            className="inline-flex items-center gap-2 rounded-xl border border-blue-200 bg-white px-4 py-2 text-sm font-semibold text-blue-700 shadow-xs transition hover:bg-blue-50 focus:outline-none focus:ring-2 focus:ring-blue-600 focus:ring-offset-2 dark:border-blue-800 dark:bg-slate-800 dark:text-blue-300 dark:hover:bg-blue-950/40"
+                        >
+                            <FaDownload className="h-3.5 w-3.5" />
+                            <span>Exporter</span>
+                        </button>
                         <button
                             type="button"
                             onClick={() => setShowExcelImport(true)}
                             className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-white px-4 py-2 text-sm font-semibold text-emerald-700 shadow-xs transition hover:bg-emerald-50 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:ring-offset-2 dark:border-emerald-800 dark:bg-slate-800 dark:text-emerald-300 dark:hover:bg-emerald-950/40"
                         >
                             <FaFileExcel className="h-3.5 w-3.5" />
-                            <span>Importer Excel</span>
+                            <span>Importer</span>
                         </button>
                         <button
                             type="button"
@@ -594,6 +605,13 @@ export default function ModulesElementsIndex({
                         setShowExcelImport(false);
                         router.reload({ only: ['modules', 'success'] });
                     }}
+                />
+            )}
+
+            {showExcelExport && (
+                <ExcelExportModal
+                    modules={filteredModules}
+                    onClose={() => setShowExcelExport(false)}
                 />
             )}
         </AuthenticatedLayout>

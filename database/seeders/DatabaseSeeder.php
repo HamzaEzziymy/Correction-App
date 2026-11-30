@@ -17,11 +17,19 @@ class DatabaseSeeder extends Seeder
     {
         // User::factory(10)->create();
 
-        $this->call(AcademicCatalogSeeder::class);
+        // Seeder pour les filières médicales avec niveaux et semestres
+        $this->call(MedicalFilieresSeeder::class);
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        // Seeder pour le catalogue académique (exemple)
+        // $this->call(AcademicCatalogSeeder::class);
+
+        // Créer un utilisateur de test (seulement s'il n'existe pas déjà)
+        User::firstOrCreate(
+            ['email' => 'test@example.com'],
+            [
+                'name' => 'Test User',
+                'password' => bcrypt('password'),
+            ]
+        );
     }
 }
