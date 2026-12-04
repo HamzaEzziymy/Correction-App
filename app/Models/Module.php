@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use App\Models\Etudiant;
 
 class Module extends Model
 {
@@ -67,5 +68,10 @@ class Module extends Model
     public function elements(): HasMany
     {
         return $this->hasMany(ElementModule::class, 'id_module', 'id_module');
+    }
+
+    public function etudiants(): HasMany
+    {
+        return $this->hasMany(Etudiant::class, 'id_module', 'id_module');
     }
 }

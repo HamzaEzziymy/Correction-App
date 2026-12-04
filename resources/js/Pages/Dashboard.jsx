@@ -8,6 +8,7 @@ import {
     FaLayerGroup,
     FaPuzzlePiece,
     FaUser,
+    FaUserGraduate,
 } from 'react-icons/fa';
 
 function StatCard({ title, value, icon: Icon, iconClassName }) {
@@ -220,6 +221,29 @@ export default function Dashboard({ stats }) {
                                     </span>
                                     <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">
                                         Unités d'enseignement &amp; composantes
+                                    </span>
+                                </span>
+                                <FaArrowRight
+                                    aria-hidden="true"
+                                    className="h-3 w-3 text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-teal-700 dark:group-hover:text-teal-300"
+                                />
+                            </Link>
+                            <Link
+                                href={route('etudiants.index')}
+                                className="group flex items-center gap-3 rounded-xl p-3 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-teal-600 dark:hover:bg-slate-800"
+                            >
+                                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                                    <FaUserGraduate
+                                        aria-hidden="true"
+                                        className="h-4 w-4"
+                                    />
+                                </span>
+                                <span className="min-w-0 flex-1">
+                                    <span className="block text-sm font-medium text-slate-800 dark:text-slate-200">
+                                        Étudiants
+                                    </span>
+                                    <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">
+                                        Gestion des étudiants &amp; notes
                                     </span>
                                 </span>
                                 <FaArrowRight

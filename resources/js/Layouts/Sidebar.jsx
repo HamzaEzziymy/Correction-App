@@ -6,6 +6,7 @@ import {
     FaGraduationCap,
     FaHome,
     FaUser,
+    FaUserGraduate,
 } from 'react-icons/fa';
 
 function SidebarLink({ item, sidebarOpen, onClose }) {
@@ -90,6 +91,18 @@ const navSections = [
                 icon: <FaBookOpen size={18} />,
                 routeName: 'modules-elements.index',
                 href: () => route('modules-elements.index'),
+            },
+        ],
+    },
+    {
+        heading: 'Notes',
+        items: [
+            {
+                label: 'Étudiants',
+                subtitle: 'Étudiants · Notes',
+                icon: <FaUserGraduate size={18} />,
+                routeName: 'etudiants.index',
+                href: () => route('etudiants.index'),
             },
         ],
     },

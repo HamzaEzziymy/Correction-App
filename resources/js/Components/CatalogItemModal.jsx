@@ -353,12 +353,24 @@ export default function CatalogItemModal({
                                         className={selectClass}
                                     >
                                         <option value="">— Non rattaché —</option>
-                                        {parents.semestres.map((s) => (
-                                            <option key={s.id_semestre} value={s.id_semestre}>
-                                                {s.code_semestre} — {s.nom_semestre}
-                                                {s.niveau ? ` (${s.niveau.code_niveau})` : ''}
-                                            </option>
-                                        ))}
+                                        {parents.semestres.map((s) => {
+                                            // Build hierarchical label: Filière > Niveau > Semestre
+                                            let label = s.code_semestre;
+                                            
+                                            if (s.niveau) {
+                                                label += ` - ${s.niveau.nom_niveau}`;
+                                                
+                                                if (s.niveau.filiere) {
+                                                    label += ` - ${s.niveau.filiere.nom_filiere}`;
+                                                }
+                                            }
+                                            
+                                            return (
+                                                <option key={s.id_semestre} value={s.id_semestre}>
+                                                    {label}
+                                                </option>
+                                            );
+                                        })}
                                     </select>
                                     <InputError message={errors.id_semestre} className="mt-1" />
                                 </div>

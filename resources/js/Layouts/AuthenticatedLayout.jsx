@@ -2,6 +2,7 @@ import { usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import Dropdown from '@/Components/Dropdown';
 import ThemeToggle from '@/Components/ThemeToggle';
+import FiliereFilterBar from '@/Components/FiliereFilterBar';
 import Sidebar from './Sidebar';
 
 export default function AuthenticatedLayout({ header, children }) {
@@ -42,6 +43,7 @@ export default function AuthenticatedLayout({ header, children }) {
                             {header}
                         </div>
                         <div className="flex items-center gap-x-2 lg:gap-x-4">
+                            <FiliereFilterBar />
                             <ThemeToggle />
 
                             {/* User Profile Dropdown */}

@@ -34,6 +34,12 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
             ],
+            'filieres' => $request->user()
+                ? \App\Models\Filiere::query()
+                    ->select('id_filiere', 'nom_filiere', 'code_filiere')
+                    ->orderBy('code_filiere')
+                    ->get()
+                : [],
         ];
     }
 }

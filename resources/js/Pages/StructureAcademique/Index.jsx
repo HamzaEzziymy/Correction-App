@@ -2,6 +2,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import CatalogItemModal from '@/Components/CatalogItemModal';
 import { Head, Link, router } from '@inertiajs/react';
 import { useMemo, useState } from 'react';
+import { useFiliereFilter } from '@/Context/FiliereFilterContext';
 import {
     FaBookOpen,
     FaCalendarAlt,
@@ -230,6 +231,7 @@ function NiveauRow({ niveau, expanded, onToggle, onEdit, onDelete, onAdd, search
 }
 
 export default function StructureIndex({ filieres = [], success }) {
+    const { selectedFiliere } = useFiliereFilter();
     const [search, setSearch] = useState('');
     const searchQ = search.toLowerCase().trim();
 
@@ -239,9 +241,15 @@ export default function StructureIndex({ filieres = [], success }) {
     const [modal, setModal] = useState({ open: false, type: 'filiere', item: null, parentId: null });
     const [delModal, setDelModal] = useState({ open: false, type: null, id: null, name: '' });
 
+    // Apply global filière filter first
+    const filteredByFiliere = useMemo(() => {
+        if (selectedFiliere == null) return filieres;
+        return filieres.filter((f) => f.id_filiere === selectedFiliere);
+    }, [filieres, selectedFiliere]);
+
     const allNiveaux = useMemo(
-        () => filieres.flatMap((f) => f.niveaux ?? []),
-        [filieres]
+        () => filteredByFiliere.flatMap((f) => f.niveaux ?? []),
+        [filteredByFiliere]
     );
 
     const totalSemestres = useMemo(
@@ -250,8 +258,8 @@ export default function StructureIndex({ filieres = [], success }) {
     );
 
     const filteredFilieres = useMemo(() => {
-        if (!searchQ) return filieres;
-        return filieres.filter((f) => {
+        if (!searchQ) return filteredByFiliere;
+        return filteredByFiliere.filter((f) => {
             const filiereMatches =
                 f.nom_filiere?.toLowerCase().includes(searchQ) ||
                 String(f.code_filiere ?? '').includes(searchQ);
@@ -267,7 +275,7 @@ export default function StructureIndex({ filieres = [], success }) {
             );
             return filiereMatches || niveauMatches;
         });
-    }, [filieres, searchQ]);
+    }, [filteredByFiliere, searchQ]);
 
     const toggleFiliere = (id) => {
         setOpenFilieres((prev) => {
@@ -286,7 +294,7 @@ export default function StructureIndex({ filieres = [], success }) {
     };
 
     const expandAll = () => {
-        setOpenFilieres(new Set(filieres.map((f) => f.id_filiere)));
+        setOpenFilieres(new Set(filteredByFiliere.map((f) => f.id_filiere)));
         setOpenNiveaux(new Set(allNiveaux.map((n) => n.id_niveau)));
     };
 
@@ -351,7 +359,7 @@ export default function StructureIndex({ filieres = [], success }) {
                     {[
                         {
                             label: 'Filières',
-                            value: filieres.length,
+                            value: filteredByFiliere.length,
                             Icon: FaGraduationCap,
                             badgeClass: 'bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300',
                         },

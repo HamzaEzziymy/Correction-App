@@ -53,6 +53,20 @@ Route::middleware('auth')->group(function () {
     Route::get('/modules-elements', [AcademicCatalogController::class, 'modulesElements'])
         ->name('modules-elements.index');
 
+    // ── Étudiants (Students) ───────────────────────────────────────────────
+    Route::get('/etudiants', [\App\Http\Controllers\EtudiantController::class, 'index'])
+        ->name('etudiants.index');
+    Route::post('/etudiants', [\App\Http\Controllers\EtudiantController::class, 'store'])
+        ->name('etudiants.store');
+    Route::get('/etudiants/export', [\App\Http\Controllers\EtudiantController::class, 'export'])
+        ->name('etudiants.export');
+    Route::post('/etudiants/bulk-import', [\App\Http\Controllers\EtudiantController::class, 'bulkImport'])
+        ->name('etudiants.bulk-import');
+    Route::put('/etudiants/{etudiant}', [\App\Http\Controllers\EtudiantController::class, 'update'])
+        ->name('etudiants.update');
+    Route::delete('/etudiants/{etudiant}', [\App\Http\Controllers\EtudiantController::class, 'destroy'])
+        ->name('etudiants.destroy');
+
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');

@@ -2,8 +2,10 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import CatalogItemModal from '@/Components/CatalogItemModal';
 import ExcelImportModal from '@/Components/ExcelImportModal';
 import ExcelExportModal from '@/Components/ExcelExportModal';
+import Pagination from '@/Components/Pagination';
 import { Head, router } from '@inertiajs/react';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect } from 'react';
+import { useFiliereFilter } from '@/Context/FiliereFilterContext';
 import {
     FaBookOpen,
     FaCheckCircle,
@@ -109,10 +111,25 @@ export default function ModulesElementsIndex({
     initialSemestre = '',
     success,
 }) {
+    const { selectedFiliere } = useFiliereFilter();
+
     const [search, setSearch] = useState('');
+
+    // Keep in sync when user changes the global filter from the topbar
+    useEffect(() => {
+        setNiveauFilter('');
+        setSemestreFilter('');
+        setCurrentPage(1); // Reset pagination when global filter changes
+    }, [selectedFiliere]);
+
+    const [niveauFilter, setNiveauFilter] = useState('');
     const [semestreFilter, setSemestreFilter] = useState(initialSemestre ? String(initialSemestre) : '');
     const [natureFilter, setNatureFilter] = useState('');
     const [openModules, setOpenModules] = useState(() => new Set());
+    
+    // Pagination state
+    const [currentPage, setCurrentPage] = useState(1);
+    const [itemsPerPage] = useState(10);
 
     const [modal, setModal] = useState({
         open: false,
@@ -131,11 +148,50 @@ export default function ModulesElementsIndex({
         [modules]
     );
 
+    // Filter niveaux based on global filière filter
+    const availableNiveaux = useMemo(() => {
+        if (!selectedFiliere) return [];
+        const filiere = filieres.find(f => f.id_filiere === selectedFiliere);
+        return filiere?.niveaux ?? [];
+    }, [filieres, selectedFiliere]);
+
+    // Filter semestres based on selected niveau (or all if only filière selected)
+    const availableSemestres = useMemo(() => {
+        if (niveauFilter) {
+            const niveau = availableNiveaux.find(n => String(n.id_niveau) === niveauFilter);
+            return niveau?.semestres ?? [];
+        } else if (selectedFiliere) {
+            // Show all semestres from all niveaux in the selected filière
+            return availableNiveaux.flatMap(n => n.semestres ?? []);
+        } else {
+            // Show all semestres
+            return semestres;
+        }
+    }, [niveauFilter, availableNiveaux, selectedFiliere, semestres]);
+
     const filteredModules = useMemo(() => {
         return modules.filter((m) => {
+            // Filter by semestre (which also respects filière and niveau through hierarchy)
             if (semestreFilter && String(m.id_semestre ?? '') !== semestreFilter) {
                 return false;
             }
+            
+            // Filter by niveau if no specific semestre selected
+            if (!semestreFilter && niveauFilter) {
+                const moduleNiveauId = m.semestre?.id_niveau;
+                if (String(moduleNiveauId ?? '') !== niveauFilter) {
+                    return false;
+                }
+            }
+            
+            // Filter by global filière if no specific niveau/semestre selected
+            if (!semestreFilter && !niveauFilter && selectedFiliere) {
+                const moduleFiliereId = m.semestre?.niveau?.id_filiere;
+                if (moduleFiliereId !== selectedFiliere) {
+                    return false;
+                }
+            }
+            
             if (natureFilter && m.nature !== natureFilter) {
                 return false;
             }
@@ -155,11 +211,19 @@ export default function ModulesElementsIndex({
 
             return modMatches || elMatches;
         });
-    }, [modules, semestreFilter, natureFilter, searchQ]);
+    }, [modules, selectedFiliere, niveauFilter, semestreFilter, natureFilter, searchQ]);
+
+    // Pagination logic
+    const totalPages = Math.ceil(filteredModules.length / itemsPerPage);
+    const paginatedModules = useMemo(() => {
+        const startIndex = (currentPage - 1) * itemsPerPage;
+        const endIndex = startIndex + itemsPerPage;
+        return filteredModules.slice(startIndex, endIndex);
+    }, [filteredModules, currentPage, itemsPerPage]);
 
     const totalElements = useMemo(
-        () => modules.reduce((sum, m) => sum + (m.elements?.length ?? 0), 0),
-        [modules]
+        () => filteredModules.reduce((sum, m) => sum + (m.elements?.length ?? 0), 0),
+        [filteredModules]
     );
 
     const toggleModule = (id) => {
@@ -170,9 +234,31 @@ export default function ModulesElementsIndex({
         });
     };
 
-    const expandAll = () => setOpenModules(new Set(filteredModules.map((m) => m.id_module)));
+    const expandAll = () => setOpenModules(new Set(paginatedModules.map((m) => m.id_module)));
     const collapseAll = () => setOpenModules(new Set());
 
+    // Cascading filter handler for niveau
+    const handleNiveauChange = (value) => {
+        setNiveauFilter(value);
+        setSemestreFilter(''); // Reset semestre when niveau changes
+        setCurrentPage(1); // Reset pagination
+    };
+    
+    // Reset pagination when filters change
+    const handleSearchChange = (value) => {
+        setSearch(value);
+        setCurrentPage(1);
+    };
+    
+    const handleSemestreChange = (value) => {
+        setSemestreFilter(value);
+        setCurrentPage(1);
+    };
+    
+    const handleNatureChange = (value) => {
+        setNatureFilter(value);
+        setCurrentPage(1);
+    };
     const openCreate = (type, parentId = null) =>
         setModal({ open: true, type, item: null, parentId });
     const openEdit = (type, item) =>
@@ -250,7 +336,7 @@ export default function ModulesElementsIndex({
                                 Modules
                             </p>
                             <p className="mt-1 text-2xl font-bold text-slate-900 dark:text-white">
-                                {modules.length}
+                                {filteredModules.length}
                             </p>
                         </div>
                         <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
@@ -283,23 +369,44 @@ export default function ModulesElementsIndex({
                                 <input
                                     type="search"
                                     value={search}
-                                    onChange={(e) => setSearch(e.target.value)}
+                                    onChange={(e) => handleSearchChange(e.target.value)}
                                     placeholder="Rechercher module, code, élément…"
                                     className="w-full rounded-xl border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm shadow-xs focus:border-teal-600 focus:ring-teal-600 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
                                 />
                             </div>
 
-                            {semestres.length > 0 && (
+                            {/* Hierarchical Filters: Niveau → Semestre */}
+                            {selectedFiliere && availableNiveaux.length > 0 && (
                                 <div className="relative flex items-center">
                                     <FaFilter className="pointer-events-none absolute left-3 h-3 w-3 text-slate-400" />
                                     <select
-                                        value={semestreFilter}
-                                        onChange={(e) => setSemestreFilter(e.target.value)}
-                                        aria-label="Filtrer par semestre"
+                                        value={niveauFilter}
+                                        onChange={(e) => handleNiveauChange(e.target.value)}
+                                        aria-label="Filtrer par niveau"
                                         className="rounded-xl border border-slate-300 bg-white py-2 pl-8 pr-8 text-xs font-medium text-slate-700 shadow-xs focus:border-teal-600 focus:ring-teal-600 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
                                     >
-                                        <option value="">Tous les semestres</option>
-                                        {semestres.map((s) => (
+                                        <option value="">Tous les niveaux</option>
+                                        {availableNiveaux.map((n) => (
+                                            <option key={n.id_niveau} value={String(n.id_niveau)}>
+                                                {n.nom_niveau}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+                            )}
+
+                            {availableSemestres.length > 0 && (
+                                <div className="relative flex items-center">
+                                    <select
+                                        value={semestreFilter}
+                                        onChange={(e) => handleSemestreChange(e.target.value)}
+                                        aria-label="Filtrer par semestre"
+                                        className="rounded-xl border border-slate-300 bg-white py-2 pl-3 pr-8 text-xs font-medium text-slate-700 shadow-xs focus:border-teal-600 focus:ring-teal-600 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
+                                    >
+                                        <option value="">
+                                            {selectedFiliere || niveauFilter ? 'Tous les semestres' : 'Tous les semestres'}
+                                        </option>
+                                        {availableSemestres.map((s) => (
                                             <option key={s.id_semestre} value={String(s.id_semestre)}>
                                                 {s.code_semestre} — {s.nom_semestre}
                                             </option>
@@ -311,7 +418,7 @@ export default function ModulesElementsIndex({
                             {natures.length > 0 && (
                                 <select
                                     value={natureFilter}
-                                    onChange={(e) => setNatureFilter(e.target.value)}
+                                    onChange={(e) => handleNatureChange(e.target.value)}
                                     aria-label="Filtrer par nature"
                                     className="rounded-xl border border-slate-300 bg-white py-2 pl-3 pr-8 text-xs font-medium text-slate-700 shadow-xs focus:border-teal-600 focus:ring-teal-600 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-200"
                                 >
@@ -322,6 +429,24 @@ export default function ModulesElementsIndex({
                                         </option>
                                     ))}
                                 </select>
+                            )}
+
+                            {/* Clear filters button */}
+                            {(selectedFiliere || niveauFilter || semestreFilter || natureFilter || search) && (
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setNiveauFilter('');
+                                        setSemestreFilter('');
+                                        setNatureFilter('');
+                                        setSearch('');
+                                        setCurrentPage(1);
+                                    }}
+                                    className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+                                    title="Réinitialiser tous les filtres"
+                                >
+                                    Réinitialiser
+                                </button>
                             )}
                         </div>
 
@@ -363,11 +488,11 @@ export default function ModulesElementsIndex({
                                         <td colSpan={7} className="px-6 py-14 text-center text-sm text-slate-400">
                                             <FaBookOpen className="mx-auto mb-3 h-9 w-9 opacity-30" />
                                             <p>
-                                                {searchQ || semestreFilter || natureFilter
+                                                {searchQ || selectedFiliere || niveauFilter || semestreFilter || natureFilter
                                                     ? 'Aucun module ne correspond à vos critères.'
                                                     : 'Aucun module enregistré pour le moment.'}
                                             </p>
-                                            {!searchQ && !semestreFilter && !natureFilter && (
+                                            {!searchQ && !selectedFiliere && !niveauFilter && !semestreFilter && !natureFilter && (
                                                 <button
                                                     type="button"
                                                     onClick={() => openCreate('module')}
@@ -380,7 +505,7 @@ export default function ModulesElementsIndex({
                                         </td>
                                     </tr>
                                 ) : (
-                                    filteredModules.map((mod) => {
+                                    paginatedModules.map((mod) => {
                                         const isOpen =
                                             Boolean(searchQ) || openModules.has(mod.id_module);
                                         const elements = mod.elements ?? [];
@@ -532,6 +657,15 @@ export default function ModulesElementsIndex({
                                 )}
                             </tbody>
                         </table>
+                        
+                        {/* Pagination */}
+                        <Pagination
+                            currentPage={currentPage}
+                            totalPages={totalPages}
+                            onPageChange={setCurrentPage}
+                            itemsPerPage={itemsPerPage}
+                            totalItems={filteredModules.length}
+                        />
                     </div>
                 </div>
             </div>
