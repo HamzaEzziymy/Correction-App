@@ -240,10 +240,10 @@ export default function Dashboard({ stats }) {
                                 </span>
                                 <span className="min-w-0 flex-1">
                                     <span className="block text-sm font-medium text-slate-800 dark:text-slate-200">
-                                        Étudiants
+                                        Examens des Modules
                                     </span>
                                     <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">
-                                        Gestion des étudiants &amp; notes
+                                        Créer des examens par module &amp; notes
                                     </span>
                                 </span>
                                 <FaArrowRight

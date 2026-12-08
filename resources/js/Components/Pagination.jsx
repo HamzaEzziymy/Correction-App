@@ -1,6 +1,15 @@
 import { FaChevronLeft, FaChevronRight } from 'react-icons/fa';
 
-export default function Pagination({ currentPage, totalPages, onPageChange, itemsPerPage, totalItems }) {
+export default function Pagination({
+    currentPage,
+    totalPages,
+    onPageChange,
+    itemsPerPage,
+    totalItems,
+    itemLabel = 'résultats',
+    onItemsPerPageChange,
+    itemsPerPageOptions = [10, 20, 50, 100],
+}) {
     const pages = [];
     const maxVisible = 5;
 
@@ -17,22 +26,41 @@ export default function Pagination({ currentPage, totalPages, onPageChange, item
         pages.push(i);
     }
 
-    const startItem = (currentPage - 1) * itemsPerPage + 1;
+    const startItem = totalItems === 0 ? 0 : (currentPage - 1) * itemsPerPage + 1;
     const endItem = Math.min(currentPage * itemsPerPage, totalItems);
 
-    if (totalPages <= 1) return null;
+    if (totalPages <= 1 && !onItemsPerPageChange) return null;
 
     return (
         <div className="flex flex-col items-center justify-between gap-3 border-t border-slate-200 bg-slate-50/50 px-5 py-3.5 dark:border-slate-800 dark:bg-slate-900/50 sm:flex-row">
-            {/* Info */}
-            <div className="text-xs text-slate-600 dark:text-slate-400">
-                Affichage de <span className="font-semibold text-slate-900 dark:text-white">{startItem}</span> à{' '}
-                <span className="font-semibold text-slate-900 dark:text-white">{endItem}</span> sur{' '}
-                <span className="font-semibold text-slate-900 dark:text-white">{totalItems}</span> résultats
+            {/* Info + optional page size selector */}
+            <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600 dark:text-slate-400">
+                <span>
+                    Affichage de <span className="font-semibold text-slate-900 dark:text-white">{startItem}</span> à{' '}
+                    <span className="font-semibold text-slate-900 dark:text-white">{endItem}</span> sur{' '}
+                    <span className="font-semibold text-slate-900 dark:text-white">{totalItems}</span> {itemLabel}
+                </span>
+                {onItemsPerPageChange && (
+                    <label className="inline-flex items-center gap-1.5">
+                        <span className="text-slate-400 dark:text-slate-500">•</span>
+                        <select
+                            value={itemsPerPage}
+                            onChange={(e) => onItemsPerPageChange(Number(e.target.value))}
+                            className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-700 focus:border-teal-600 focus:ring-teal-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                        >
+                            {itemsPerPageOptions.map((opt) => (
+                                <option key={opt} value={opt}>
+                                    {opt} / page
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+                )}
             </div>
 
             {/* Pagination Controls */}
-            <div className="flex items-center gap-1">
+            {totalPages > 1 && (
+                <div className="flex items-center gap-1">
                 {/* Previous Button */}
                 <button
                     type="button"
@@ -102,7 +130,8 @@ export default function Pagination({ currentPage, totalPages, onPageChange, item
                 >
                     <FaChevronRight className="h-3 w-3" />
                 </button>
-            </div>
+                </div>
+            )}
         </div>
     );
 }

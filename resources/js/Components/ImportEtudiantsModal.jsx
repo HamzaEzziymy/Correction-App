@@ -14,14 +14,47 @@ import {
 } from 'react-icons/fa';
 
 /* ─── constants ──────────────────────────────────────────────────────────── */
-const KNOWN_COLUMNS = ['cne', 'nom', 'prenom', 'code_grille', 'code_anonymat', 'note', 'note_max', 'id_module'];
 const FIELD_MAP = {
-    cne: 'CNE', nom: 'nom', prenom: 'prenom',
-    code_grille: 'code_grille', code_anonymat: 'code_anonymat',
-    note: 'note', note_max: 'note_max', id_module: 'id_module',
+    cne: 'CNE',
+    nom: 'nom',
+    prenom: 'prenom',
+    date_naissance: 'date_naissance',
+    date_de_naissance: 'date_naissance',
+    ddn: 'date_naissance',
+    naissance: 'date_naissance',
+    birth_date: 'date_naissance',
+    type_inscription: 'type_inscription',
+    type_d_inscription: 'type_inscription',
+    inscription: 'type_inscription',
+    statut_inscription: 'type_inscription',
+    code_grille: 'code_grille',
+    code_anonymat: 'code_anonymat',
+    note: 'note',
+    note_max: 'note_max',
+    id_module: 'id_module',
 };
+const KNOWN_COLUMNS = Object.keys(FIELD_MAP);
 
-function normaliseKey(k) { return k.trim().toLowerCase().replace(/[\s\-]+/g, '_'); }
+function normaliseKey(k) { return k.trim().toLowerCase().replace(/[\s\-']+/g, '_'); }
+
+function parseExcelDate(rawVal) {
+    if (rawVal === '' || rawVal == null) return null;
+    if (typeof rawVal === 'number' && rawVal > 1000 && rawVal < 100000) {
+        const parsed = XLSX.SSF.parse_date_code(rawVal);
+        if (parsed && parsed.y && parsed.m && parsed.d) {
+            const mm = String(parsed.m).padStart(2, '0');
+            const dd = String(parsed.d).padStart(2, '0');
+            return `${parsed.y}-${mm}-${dd}`;
+        }
+    }
+    const str = String(rawVal).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
+    const dmy = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+    if (dmy) {
+        return `${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`;
+    }
+    return str;
+}
 
 /* ─── Excel parser ───────────────────────────────────────────────────────── */
 function parseSheet(workbook) {
@@ -40,8 +73,10 @@ function parseSheet(workbook) {
                     student[field] = rawVal !== '' ? parseFloat(rawVal) : null;
                 } else if (nk === 'id_module') {
                     student[field] = rawVal !== '' ? parseInt(rawVal, 10) : null;
+                } else if (field === 'date_naissance') {
+                    student[field] = parseExcelDate(rawVal);
                 } else {
-                    student[field] = rawVal !== '' ? String(rawVal) : null;
+                    student[field] = rawVal !== '' ? String(rawVal).trim() : null;
                 }
             } else if (rawKey.trim() !== '') {
                 customFields[rawKey.trim()] = rawVal !== '' ? String(rawVal) : '';
@@ -57,13 +92,13 @@ function parseSheet(workbook) {
 function downloadTemplate() {
     const wb = XLSX.utils.book_new();
     const data = [
-        ['CNE', 'Nom', 'Prenom', 'Code_Grille', 'Code_Anonymat', 'Note', 'Note_Max', 'Email', 'Telephone', 'Groupe_TD'],
-        ['K1234567', 'ALAMI', 'Mohammed', 'GR-001', 'ANON-001', '15.5', '20', 'm.alami@example.com', '0612345678', 'TD1'],
+        ['CNE', 'Nom', 'Prenom', 'Date_Naissance', 'Type_Inscription', 'Code_Grille', 'Code_Anonymat', 'Note', 'Note_Max', 'Email', 'Telephone', 'Groupe_TD'],
+        ['K1234567', 'ALAMI', 'Mohammed', '2003-05-14', 'Normale', 'GR-001', 'ANON-001', '15.5', '20', 'm.alami@example.com', '0612345678', 'TD1'],
     ];
     const ws = XLSX.utils.aoa_to_sheet(data);
     ws['!cols'] = data[0].map(() => ({ wch: 18 }));
     XLSX.utils.book_append_sheet(wb, ws, 'Étudiants');
-    XLSX.writeFile(wb, 'modele_import_etudiants.xlsx');
+    XLSX.writeFile(wb, 'modele_examen_module.xlsx');
 }
 
 /* ─── Inline searchable module select (compact, for the preview table) ───── */
@@ -326,10 +361,10 @@ export default function ImportEtudiantsModal({ modules = [], onClose }) {
                         </div>
                         <div>
                             <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-                                Importer depuis Excel
+                                Créer un examen de module (Excel)
                             </h2>
                             <p className="text-xs text-slate-500 dark:text-slate-400">
-                                Formats acceptés : .xlsx, .xls, .csv
+                                Importez les étudiants inscrits pour créer l'examen du module (.xlsx, .xls, .csv)
                             </p>
                         </div>
                     </div>
@@ -346,14 +381,14 @@ export default function ImportEtudiantsModal({ modules = [], onClose }) {
                     {step === 'upload' && (
                         <div className="space-y-5">
 
-                            {/* ① Module par défaut */}
+                            {/* ① Module de l'examen */}
                             <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-4 dark:border-slate-700 dark:bg-slate-800/30">
                                 <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-300">
-                                    Module par défaut
-                                    <span className="ml-1.5 font-normal text-slate-400">(optionnel)</span>
+                                    Module de l'examen
+                                    <span className="ml-1.5 font-normal text-slate-400">(recommandé)</span>
                                 </label>
                                 <p className="mb-3 text-xs text-slate-500 dark:text-slate-400">
-                                    Ce module sera attribué à toutes les lignes du fichier qui ne contiennent pas de colonne <code className="rounded bg-slate-200 px-1 dark:bg-slate-700">id_module</code>.
+                                    Sélectionnez le module pour cet examen. Il sera attribué à toutes les lignes sans colonne <code className="rounded bg-slate-200 px-1 dark:bg-slate-700">id_module</code>.
                                 </p>
                                 <ModulePicker
                                     modules={modules}
@@ -418,8 +453,8 @@ export default function ImportEtudiantsModal({ modules = [], onClose }) {
                                 <h3 className="mb-2 text-sm font-semibold text-slate-700 dark:text-slate-300">
                                     Colonnes reconnues automatiquement
                                 </h3>
-                                <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-xs sm:grid-cols-4">
-                                    {['CNE', 'Nom', 'Prenom', 'Code_Grille', 'Code_Anonymat', 'Note', 'Note_Max', 'id_module'].map((c) => (
+                                <div className="grid grid-cols-2 gap-x-6 gap-y-1 text-xs sm:grid-cols-5">
+                                    {['CNE', 'Nom', 'Prenom', 'Date_Naissance', 'Type_Inscription', 'Code_Grille', 'Code_Anonymat', 'Note', 'Note_Max', 'id_module'].map((c) => (
                                         <div key={c} className="flex items-center gap-1.5">
                                             <span className="h-1.5 w-1.5 rounded-full bg-teal-500" />
                                             <code className="text-slate-600 dark:text-slate-400">{c}</code>
@@ -485,6 +520,8 @@ export default function ImportEtudiantsModal({ modules = [], onClose }) {
                                             <th className="px-3 py-2">CNE</th>
                                             <th className="px-3 py-2">Nom</th>
                                             <th className="px-3 py-2">Prénom</th>
+                                            <th className="px-3 py-2">Date naissance</th>
+                                            <th className="px-3 py-2">Type inscription</th>
                                             <th className="px-3 py-2">Module</th>
                                             <th className="px-3 py-2">Grille</th>
                                             <th className="px-3 py-2">Anonymat</th>
@@ -501,6 +538,8 @@ export default function ImportEtudiantsModal({ modules = [], onClose }) {
                                                 <td className="px-3 py-2 font-mono">{r.CNE || '—'}</td>
                                                 <td className="px-3 py-2 font-semibold">{r.nom || '—'}</td>
                                                 <td className="px-3 py-2">{r.prenom || '—'}</td>
+                                                <td className="px-3 py-2 font-mono text-slate-600 dark:text-slate-400">{r.date_naissance || '—'}</td>
+                                                <td className="px-3 py-2">{r.type_inscription || '—'}</td>
                                                 {/* Per-row module select */}
                                                 <td className="px-3 py-2">
                                                     <ModuleSelectInline
@@ -539,9 +578,9 @@ export default function ImportEtudiantsModal({ modules = [], onClose }) {
                                 <FaCheckCircle className="h-8 w-8 text-emerald-600 dark:text-emerald-400" />
                             </div>
                             <div className="text-center">
-                                <p className="text-xl font-bold text-slate-900 dark:text-white">Import réussi !</p>
+                                <p className="text-xl font-bold text-slate-900 dark:text-white">Examen enregistré !</p>
                                 <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                                    {imported} étudiant{imported > 1 ? 's' : ''} importé{imported > 1 ? 's' : ''} avec succès.
+                                    {imported} candidat{imported > 1 ? 's' : ''} enregistré{imported > 1 ? 's' : ''} dans l'examen avec succès.
                                 </p>
                             </div>
                         </div>
@@ -565,7 +604,7 @@ export default function ImportEtudiantsModal({ modules = [], onClose }) {
                                 <button type="button" onClick={handleImport}
                                     className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-5 py-2 text-sm font-semibold text-white hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600">
                                     <FaUpload className="h-3.5 w-3.5" />
-                                    Importer {rows.length} étudiant{rows.length > 1 ? 's' : ''}
+                                    Créer l'examen ({rows.length} étudiant{rows.length > 1 ? 's' : ''})
                                 </button>
                             )}
                             {step === 'importing' && (

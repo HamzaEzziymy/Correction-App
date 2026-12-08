@@ -18,10 +18,10 @@ class MedicalFilieresSeeder extends Seeder
         DB::transaction(function () {
             // Définir les 4 filières médicales
             $filieres = [
-                ['nom' => 'Médecine Français', 'code' => 1],
-                ['nom' => 'Médecine Anglais', 'code' => 2],
-                ['nom' => 'Pharmacie', 'code' => 3],
-                ['nom' => 'Médecine Dentaire', 'code' => 4],
+                ['nom' => 'Médecine Français', 'code' => 'MED-FR'],
+                ['nom' => 'Médecine Anglais', 'code' => 'MED-ANG'],
+                ['nom' => 'Pharmacie', 'code' => 'PHR'],
+                ['nom' => 'Médecine Dentaire', 'code' => 'M-DEN'],
             ];
 
             // Définir les 7 années

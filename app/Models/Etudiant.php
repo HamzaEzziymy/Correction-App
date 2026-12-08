@@ -19,6 +19,8 @@ class Etudiant extends Model
         'CNE',
         'nom',
         'prenom',
+        'date_naissance',
+        'type_inscription',
         'code_grille',
         'code_anonymat',
         'note',
@@ -28,6 +30,7 @@ class Etudiant extends Model
 
     protected $casts = [
         'id_module' => 'integer',
+        'date_naissance' => 'date:Y-m-d',
         'note' => 'decimal:2',
         'note_max' => 'decimal:2',
         'custom_fields' => 'array',

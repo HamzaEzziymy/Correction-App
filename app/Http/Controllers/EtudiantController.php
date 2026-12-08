@@ -54,15 +54,32 @@ class EtudiantController extends Controller
     {
         $validated = $request->validate([
             'id_module' => 'nullable|exists:Modules,id_module',
-            'CNE' => 'nullable|string|max:50',
+            'CNE' => 'required|string|max:50',
             'nom' => 'required|string|max:100',
             'prenom' => 'required|string|max:100',
+            'date_naissance' => 'nullable|date',
+            'type_inscription' => 'nullable|string|max:100',
             'code_grille' => 'nullable|string|max:50',
             'code_anonymat' => 'nullable|string|max:50',
             'note' => 'nullable|numeric|min:0|max:999.99',
             'note_max' => 'nullable|numeric|min:0|max:999.99',
             'custom_fields' => 'nullable|array',
         ]);
+
+        // Check unique constraint: id_module + CNE combination
+        $cneExists = Etudiant::where('CNE', $validated['CNE'])
+            ->when(
+                !empty($validated['id_module']),
+                fn ($q) => $q->where('id_module', $validated['id_module']),
+                fn ($q) => $q->whereNull('id_module')
+            )
+            ->exists();
+
+        if ($cneExists) {
+            return redirect()->back()
+                ->withErrors(['CNE' => 'Un étudiant avec ce CNE existe déjà dans ce module.'])
+                ->withInput();
+        }
 
         // Check unique constraint: id_module + code_anonymat combination
         if (!empty($validated['id_module']) && !empty($validated['code_anonymat'])) {
@@ -89,15 +106,33 @@ class EtudiantController extends Controller
     {
         $validated = $request->validate([
             'id_module' => 'nullable|exists:Modules,id_module',
-            'CNE' => 'nullable|string|max:50',
+            'CNE' => 'required|string|max:50',
             'nom' => 'required|string|max:100',
             'prenom' => 'required|string|max:100',
+            'date_naissance' => 'nullable|date',
+            'type_inscription' => 'nullable|string|max:100',
             'code_grille' => 'nullable|string|max:50',
             'code_anonymat' => 'nullable|string|max:50',
             'note' => 'nullable|numeric|min:0|max:999.99',
             'note_max' => 'nullable|numeric|min:0|max:999.99',
             'custom_fields' => 'nullable|array',
         ]);
+
+        // Check unique constraint: id_module + CNE combination (excluding current record)
+        $cneExists = Etudiant::where('CNE', $validated['CNE'])
+            ->where('id_etudiant', '!=', $etudiant->id_etudiant)
+            ->when(
+                !empty($validated['id_module']),
+                fn ($q) => $q->where('id_module', $validated['id_module']),
+                fn ($q) => $q->whereNull('id_module')
+            )
+            ->exists();
+
+        if ($cneExists) {
+            return redirect()->back()
+                ->withErrors(['CNE' => 'Un étudiant avec ce CNE existe déjà dans ce module.'])
+                ->withInput();
+        }
 
         // Check unique constraint: id_module + code_anonymat combination (excluding current record)
         if (!empty($validated['id_module']) && !empty($validated['code_anonymat'])) {
@@ -136,9 +171,11 @@ class EtudiantController extends Controller
         $request->validate([
             'students' => 'required|array',
             'students.*.id_module' => 'nullable|exists:Modules,id_module',
-            'students.*.CNE' => 'nullable|string|max:50',
+            'students.*.CNE' => 'required|string|max:50',
             'students.*.nom' => 'required|string|max:100',
             'students.*.prenom' => 'required|string|max:100',
+            'students.*.date_naissance' => 'nullable|date',
+            'students.*.type_inscription' => 'nullable|string|max:100',
             'students.*.code_grille' => 'nullable|string|max:50',
             'students.*.code_anonymat' => 'nullable|string|max:50',
             'students.*.note' => 'nullable|numeric',
@@ -149,26 +186,59 @@ class EtudiantController extends Controller
         $imported = 0;
         $updated = 0;
         $errors = [];
+        $seenCnes = [];
 
         foreach ($request->students as $index => $studentData) {
             try {
                 $idModule = $studentData['id_module'] ?? null;
+                $cne = trim($studentData['CNE'] ?? '');
                 $codeAnonymat = $studentData['code_anonymat'] ?? null;
-                
+
+                $batchKey = ($idModule ?? 'null') . '_' . strtolower($cne);
+                if (isset($seenCnes[$batchKey])) {
+                    $errors[] = "Ligne " . ($index + 1) . ": CNE {$cne} en double dans ce module.";
+                    continue;
+                }
+                $seenCnes[$batchKey] = true;
+
                 // Check if student with this id_module + code_anonymat combination already exists
                 if ($idModule && $codeAnonymat) {
                     $existing = Etudiant::where('id_module', $idModule)
                         ->where('code_anonymat', $codeAnonymat)
                         ->first();
-                    
+
                     if ($existing) {
-                        // Update existing student
+                        // Ensure updating CNE does not collide with another student in the same module
+                        $cneCollision = Etudiant::where('id_module', $idModule)
+                            ->where('CNE', $cne)
+                            ->where('id_etudiant', '!=', $existing->id_etudiant)
+                            ->exists();
+
+                        if ($cneCollision) {
+                            $errors[] = "Ligne " . ($index + 1) . ": Un autre étudiant avec le CNE {$cne} existe déjà dans ce module.";
+                            continue;
+                        }
+
                         $existing->update($studentData);
                         $updated++;
                         continue;
                     }
                 }
-                
+
+                // Prevent duplicate CNE in the same module
+                $cneExists = Etudiant::where('CNE', $cne)
+                    ->when(
+                        $idModule,
+                        fn ($q) => $q->where('id_module', $idModule),
+                        fn ($q) => $q->whereNull('id_module')
+                    )
+                    ->exists();
+
+                if ($cneExists) {
+                    $errors[] = "Ligne " . ($index + 1) . ": L'étudiant avec le CNE {$cne} existe déjà dans ce module.";
+                    continue;
+                }
+
                 // Create new student
                 Etudiant::create($studentData);
                 $imported++;

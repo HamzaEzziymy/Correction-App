@@ -98,8 +98,8 @@ const navSections = [
         heading: 'Notes',
         items: [
             {
-                label: 'Étudiants',
-                subtitle: 'Étudiants · Notes',
+                label: 'Examens des Modules',
+                subtitle: 'Examens · Notes',
                 icon: <FaUserGraduate size={18} />,
                 routeName: 'etudiants.index',
                 href: () => route('etudiants.index'),

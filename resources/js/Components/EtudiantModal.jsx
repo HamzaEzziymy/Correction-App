@@ -207,15 +207,17 @@ export default function EtudiantModal({ etudiant = null, modules = [], onClose }
     const [customFields, setCustomFields] = useState(initCustomFields);
 
     const { data, setData, post, put, processing, errors } = useForm({
-        id_module:      etudiant?.id_module    ?? '',
-        CNE:            etudiant?.CNE          ?? '',
-        nom:            etudiant?.nom          ?? '',
-        prenom:         etudiant?.prenom       ?? '',
-        code_grille:    etudiant?.code_grille  ?? '',
-        code_anonymat:  etudiant?.code_anonymat ?? '',
-        note:           etudiant?.note         ?? '',
-        note_max:       etudiant?.note_max     ?? '',
-        custom_fields:  etudiant?.custom_fields ?? {},
+        id_module:        etudiant?.id_module        ?? '',
+        CNE:              etudiant?.CNE              ?? '',
+        nom:              etudiant?.nom              ?? '',
+        prenom:           etudiant?.prenom           ?? '',
+        date_naissance:   etudiant?.date_naissance   ?? '',
+        type_inscription: etudiant?.type_inscription ?? '',
+        code_grille:      etudiant?.code_grille      ?? '',
+        code_anonymat:    etudiant?.code_anonymat    ?? '',
+        note:             etudiant?.note             ?? '',
+        note_max:         etudiant?.note_max         ?? '',
+        custom_fields:    etudiant?.custom_fields    ?? {},
     });
 
     // Keep data.custom_fields in sync with the customFields array
@@ -253,7 +255,7 @@ export default function EtudiantModal({ etudiant = null, modules = [], onClose }
                 {/* Header */}
                 <div className="flex shrink-0 items-center justify-between border-b border-slate-200 px-6 py-4 dark:border-slate-800">
                     <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-                        {isEditing ? "Modifier l'étudiant" : 'Nouvel étudiant'}
+                        {isEditing ? 'Modifier le candidat' : "Ajouter un candidat à l'examen"}
                     </h2>
                     <button type="button" onClick={onClose}
                         className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800">
@@ -268,7 +270,7 @@ export default function EtudiantModal({ etudiant = null, modules = [], onClose }
                         {/* ── Module picker ── */}
                         <div>
                             <label className="mb-1.5 block text-sm font-semibold text-slate-700 dark:text-slate-300">
-                                Module
+                                Module de l'examen
                             </label>
                             <ModulePicker
                                 modules={modules}
@@ -282,8 +284,8 @@ export default function EtudiantModal({ etudiant = null, modules = [], onClose }
                         {/* ── Core fields 2-col grid ── */}
                         <div className="grid gap-4 sm:grid-cols-2">
 
-                            <Field label="CNE" hint="optionnel" error={errors.CNE}>
-                                <input type="text" value={data.CNE}
+                            <Field label="CNE" required error={errors.CNE}>
+                                <input type="text" value={data.CNE} required
                                     onChange={(e) => setData('CNE', e.target.value)}
                                     placeholder="K1234567" className={inputCls} />
                             </Field>
@@ -304,6 +306,25 @@ export default function EtudiantModal({ etudiant = null, modules = [], onClose }
                                 <input type="text" value={data.prenom} required
                                     onChange={(e) => setData('prenom', e.target.value)}
                                     placeholder="Prénom" className={inputCls} />
+                            </Field>
+
+                            <Field label="Date de naissance" hint="optionnel" error={errors.date_naissance}>
+                                <input type="date" value={data.date_naissance}
+                                    onChange={(e) => setData('date_naissance', e.target.value)}
+                                    className={inputCls} />
+                            </Field>
+
+                            <Field label="Type d'inscription (module)" hint="optionnel" error={errors.type_inscription}>
+                                <input type="text" list="type-inscription-options" value={data.type_inscription}
+                                    onChange={(e) => setData('type_inscription', e.target.value)}
+                                    placeholder="Ex: Normale, Rattrapage, Redoublant…" className={inputCls} />
+                                <datalist id="type-inscription-options">
+                                    <option value="Normale" />
+                                    <option value="Rattrapage" />
+                                    <option value="Redoublant" />
+                                    <option value="Transfert" />
+                                    <option value="Dispense" />
+                                </datalist>
                             </Field>
 
                             <Field label="Code Grille" hint="optionnel" error={errors.code_grille}>

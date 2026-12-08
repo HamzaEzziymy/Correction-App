@@ -19,7 +19,7 @@ class Filiere extends Model
     ];
 
     protected $casts = [
-        'code_filiere' => 'integer',
+        'code_filiere' => 'string',
     ];
 
     protected $appends = ['id', 'name', 'code'];
